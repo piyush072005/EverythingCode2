@@ -74,7 +74,7 @@ export function LandingPage() {
               <Link className="btn-primary" to="/auth">
                 Member sign in
               </Link>
-              <a className="btn-ghost" href="#about">
+              <a className="btn-ghost" href="/about">
                 Learn about us
               </a>
             </div>
@@ -151,9 +151,6 @@ export function LandingPage() {
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                 Upcoming events
               </h2>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Powered by Supabase
-              </span>
             </div>
 
             {loading ? (

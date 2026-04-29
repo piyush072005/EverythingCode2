@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../state/AuthProvider.jsx'
 import { useTheme } from '../state/ThemeProvider.jsx'
+import logoIeee from '../assets/logoieee.png'
 
 function NavItem({ to, children }) {
   return (
@@ -30,7 +31,7 @@ export function Shell({ children }) {
         <div className="container-page flex items-center justify-between py-4">
           <Link to="/" className="flex items-center gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl bg-ieee-blue text-white shadow-soft">
-              IEEE
+              <img src={logoIeee} alt="IEEE SB RKGIT" className="h-10 w-10" />
             </div>
             <div className="leading-tight">
               <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -53,6 +54,7 @@ export function Shell({ children }) {
             ) : (
               <NavItem to="/auth">Sign in</NavItem>
             )}
+            <NavItem to="/about">About</NavItem>
           </nav>
 
           <div className="flex items-center gap-2">

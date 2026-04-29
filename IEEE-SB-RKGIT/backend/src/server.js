@@ -62,3 +62,25 @@ app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`)
 })
 
+app.get('/about', (_req, res) => {
+  res.status(200).json({
+    name: 'IEEE SB RKGIT',
+    description: 'IEEE SB RKGIT is a student branch of the IEEE that focuses on the development of students in the field of technology. It is a student branch of the IEEE that focuses on the development of students in the field of technology.',
+    location: 'RKGIT, Ghaziabad',
+    year: 2026,
+    members: 100,
+    events: 10,
+    projects: 10,
+    achievements: 10,
+    sponsors: 10,
+    contact: 'ieee@rkgit.edu.in',
+    website: 'https://www.ieee-rkgit.org',
+    email: 'ieee@rkgit.edu.in',
+    phone: '+91 9876543210',
+    address: 'RKGIT, Ghaziabad',
+    city: 'Ghaziabad',
+    state: 'Uttar Pradesh',
+    country: 'India',
+    zip: '201001',
+  })
+})
