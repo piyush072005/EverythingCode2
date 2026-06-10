@@ -1,0 +1,427 @@
+================================================================================
+                         AQUASHIFT - PROJECT EXPLANATION
+================================================================================
+
+This document explains what the AquaShift project is, how it is structured,
+and how every part of the application works.
+
+
+================================================================================
+1. WHAT IS AQUASHIFT?
+================================================================================
+
+AquaShift is a single-page React dashboard that simulates an "Edge Intelligence
+Platform" for data center water cooling and workload management. It is a
+front-end demo/prototype — there is no real backend, IoT sensors, or blockchain
+connection. All data is generated and updated in the browser using JavaScript
+timers and random values.
+
+The product concept combines three fictional systems:
+
+  - EdgeSense   — Real-time telemetry (temperature, cooling flow rate)
+  - HydroCast AI — Intelligent workload scheduling based on thermal conditions
+  - AquaLedger  — Audit trail that logs system events and simulated blockchain
+                  "water credit" transactions on Polygon
+
+The dashboard visualizes how a smart cooling system might:
+  1. Monitor server rack temperature
+  2. Switch between municipal freshwater and greywater cooling loops
+  3. Automatically shift heavy workloads to off-peak hours when it gets hot
+  4. Track cumulative water savings and mint credits on a blockchain
+
+
+================================================================================
+2. TECHNOLOGY STACK
+================================================================================
+
+Runtime & Framework:
+  - React 19          — UI library (functional components + hooks)
+  - React DOM         — Renders React into the browser
+
+Build Tool:
+  - Vite 8            — Fast dev server, HMR, and production bundler
+  - @vitejs/plugin-react — JSX transform and React Fast Refresh
+
+Styling:
+  - Tailwind CSS 3    — Utility-first CSS (most of the UI styling)
+  - PostCSS + Autoprefixer — Processes Tailwind for browser compatibility
+  - Custom navy/cyan color palette defined in tailwind.config.js
+
+Charts & Icons:
+  - Recharts          — Line chart for temperature and flow rate telemetry
+  - Lucide React      — Icon components (Thermometer, Waves, Droplet, etc.)
+
+Code Quality:
+  - ESLint 9          — Linting with React Hooks and React Refresh plugins
+
+Language:
+  - JavaScript (JSX)  — No TypeScript in this project
+
+
+================================================================================
+3. PROJECT FILE STRUCTURE
+================================================================================
+
+Aquashift/
+├── index.html              Entry HTML page; mounts React at #root
+├── package.json            Dependencies and npm scripts
+├── vite.config.js          Vite configuration (React plugin only)
+├── tailwind.config.js      Custom colors (navy, cyan) and content paths
+├── postcss.config.js       Tailwind + Autoprefixer pipeline
+├── eslint.config.js        ESLint flat config for JS/JSX files
+├── README.md               Default Vite template readme (not AquaShift-specific)
+├── PROJECT_EXPLANATION.txt This file
+│
+├── public/
+│   ├── favicon.svg         Browser tab icon
+│   └── icons.svg           Static SVG assets
+│
+└── src/
+    ├── main.jsx            Application entry point — creates React root
+    ├── App.jsx             Entire dashboard UI and simulation logic
+    ├── index.css             Tailwind directives + global body styles + scrollbar
+    ├── App.css               Leftover Vite template styles (NOT imported/used)
+    └── assets/
+        ├── hero.png          Unused template asset
+        ├── react.svg         Unused template asset
+        └── vite.svg          Unused template asset
+
+Note: Almost all application logic lives in a single file — src/App.jsx.
+There are no separate component folders, routes, API layers, or state libraries.
+
+
+================================================================================
+4. HOW THE APP STARTS (BOOT SEQUENCE)
+================================================================================
+
+Step 1: Browser loads index.html
+  - Sets page title to "aquashift"
+  - Creates an empty <div id="root">
+  - Loads /src/main.jsx as an ES module
+
+Step 2: main.jsx runs
+  - Imports global styles from index.css (Tailwind + base body styling)
+  - Imports the App component from App.jsx
+  - Calls createRoot(document.getElementById('root')) to get a React 18+ root
+  - Renders <App /> wrapped in <StrictMode> (React dev double-render checks)
+
+Step 3: App.jsx mounts
+  - Initializes all React state (temperature, flow, workloads, logs, chart data)
+  - Starts two useEffect hooks:
+      a) Temperature simulation interval (every 2 seconds)
+      b) Reaction to temperature changes (runs whenever temp updates)
+  - Renders the full dashboard UI
+
+
+================================================================================
+5. USER INTERFACE LAYOUT
+================================================================================
+
+The dashboard is a responsive, dark-themed single page with four main sections:
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  HEADER — AquaShift logo, subtitle "EDGE INTELLIGENCE PLATFORM",            │
+│           green pulsing "System Online" status badge                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  KPI CARDS (4 columns on large screens)                                     │
+│  ┌──────────────┬──────────────┬──────────────┬──────────────┐              │
+│  │ Rack Temp    │ Cooling Flow │ Active Loop  │ Water Saved  │              │
+│  │ (°C)         │ Rate (L/min) │ Municipal/   │ (liters)     │              │
+│  │              │              │ Greywater    │              │              │
+│  └──────────────┴──────────────┴──────────────┴──────────────┘              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  MIDDLE ROW                                                                 │
+│  ┌───────────────────────────────┬─────────────────────────┐                │
+│  │ EdgeSense Telemetry (chart)   │ HydroCast AI (workloads)│                │
+│  │ 2/3 width on desktop          │ 1/3 width on desktop    │                │
+│  └───────────────────────────────┴─────────────────────────┘                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  TERMINAL — AquaLedger Audit Trail (scrollable log with color-coded lines)  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Reusable Card component (defined inline in App.jsx):
+  - Props: title, value, icon, valueColor, subtitle, rightAlignValue
+  - Renders a glassmorphism-style card with hover effects and an icon
+
+
+================================================================================
+6. STATE VARIABLES (React useState)
+================================================================================
+
+All state is local to the App component — no Context, Redux, or external store.
+
+Variable          | Initial Value              | Purpose
+------------------|----------------------------|----------------------------------
+data              | 30 points at temp=26,      | Rolling chart history for Recharts
+                  | flow=50                    |
+temp              | 26°C                       | Current simulated rack temperature
+flowRate          | 50 L/min                   | Current cooling flow rate
+activeLoop        | "Municipal Freshwater"     | Which water loop is active
+waterSaved        | 1250 L                     | Cumulative water savings counter
+workloads         | 3 predefined workloads     | AI scheduler workload list
+logs              | 2 startup messages         | Terminal audit trail entries
+
+Ref variables (useRef):
+  - tickRef       — Monotonic counter for chart X-axis (starts at 30)
+  - terminalRef   — DOM ref for auto-scrolling the log terminal
+
+
+Initial workloads (INITIAL_WORKLOADS constant):
+  1. Batch Data Processing      — Running
+  2. ML Model Training          — Running
+  3. Real-time API              — Running (never shifted by the scheduler)
+
+
+================================================================================
+7. SIMULATION LOGIC — HOW DATA UPDATES
+================================================================================
+
+The app uses two linked useEffect hooks that form a feedback loop:
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  EFFECT 1: Temperature tick (runs once on mount, interval every 2000ms)     │
+│                                                                             │
+│  Every 2 seconds:                                                           │
+│    - Random change between -2 and +2°C                                      │
+│    - 25% chance of a forced spike (+4 if below 30°C, -4 if above)           │
+│    - Clamped between 25°C and 35°C                                          │
+│    - Updates `temp` state                                                   │
+└───────────────────────────────────┬─────────────────────────────────────────┘
+                                    │ temp changes
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  EFFECT 2: Thermal response (runs whenever `temp` changes)                  │
+│                                                                             │
+│  Based on current temperature, updates flow rate, cooling loop, workloads,  │
+│  chart data, logs, and water saved.                                         │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+7.1 TEMPERATURE THRESHOLDS AND BEHAVIOR
+----------------------------------------
+
+IF temp > 30°C  (HIGH HEAT — thermal stress)
+  ├── Switch active loop to "Greywater Loop"
+  ├── Increase flow rate to 80–100 L/min (greywater cooling boost)
+  ├── Find first "Running" workload that is NOT "Real-time API"
+  │     └── Change its status to "Shifted to Night Hours"
+  │     └── Add +50L to waterSaved
+  │     └── Log: [AI-SCHEDULER] Auto-scaling activated...
+  │     └── After 500ms, log: [BLOCKCHAIN] Water Credit Minted - Polygon Tx...
+  └── Real-time API always stays Running (critical service)
+
+IF temp < 28°C  (COOL — baseline restored)
+  ├── Switch active loop to "Municipal Freshwater"
+  ├── Reduce flow rate to 40–60 L/min
+  └── Find first "Shifted to Night Hours" workload
+        └── Restore status to "Running"
+        └── Log: [AI-SCHEDULER] Thermal baseline achieved. Resuming...
+
+ELSE (28°C ≤ temp ≤ 30°C — transition zone)
+  ├── Keep current loop type
+  └── Adjust flow slightly:
+        Greywater: 80–90 L/min
+        Municipal: 40–50 L/min
+
+After logic runs, the effect always:
+  - Updates flowRate, activeLoop, workloads state
+  - Appends a new point to chart `data` (drops oldest point, keeps last 30)
+  - Increments tickRef for the X-axis time value
+
+
+7.2 CHART DATA ROLLING WINDOW
+------------------------------
+
+The chart always shows exactly 30 data points. On each temperature update:
+  1. Remove the first (oldest) point: prev.slice(1)
+  2. Append new point: { time: tickRef, temp, flowRate }
+  3. tickRef increments by 1 each update
+
+This creates a live-scrolling telemetry view.
+
+
+================================================================================
+8. HYDROCAST AI — WORKLOAD SCHEDULER
+================================================================================
+
+HydroCast AI is the right panel showing three compute workloads. The scheduler
+simulates intelligent deferral of non-critical jobs during heat events.
+
+Rules:
+  - Only non-"Real-time API" running workloads can be shifted
+  - Only one workload shifts per hot event (first match in array order)
+  - When cooling returns (temp < 28), shifted workloads resume in order
+  - Batch Data Processing is typically shifted first (id: 1, first in list)
+
+Visual indicators:
+  - "Running"     — green badge with pulsing dot
+  - "Shifted to Night Hours" — orange badge
+
+
+================================================================================
+9. AQUALEDGER — TERMINAL / AUDIT TRAIL
+================================================================================
+
+The bottom terminal panel displays a live log of system events. Messages are
+color-coded by prefix:
+
+  [SYSTEM]       — grey   — Startup and connection messages
+  [AI-SCHEDULER] — green  — Workload shift/resume decisions
+  [BLOCKCHAIN]   — cyan   — Simulated Polygon transaction for water credits
+
+Startup logs (hardcoded):
+  > [SYSTEM] AquaShift EdgeSense Initialized...
+  > [SYSTEM] Connection to AquaLedger established.
+
+When a workload is shifted during high heat:
+  > [AI-SCHEDULER] Auto-scaling activated. Workload '...' shifted.
+  > [BLOCKCHAIN] Water Credit Minted - Polygon Tx: 0x<random hex> (+50L)
+
+The terminal auto-scrolls to the bottom whenever new logs are added (useEffect
+watching `logs`, scrolling terminalRef).
+
+
+================================================================================
+10. EDGESENSE TELEMETRY CHART (Recharts)
+================================================================================
+
+Library: Recharts LineChart inside ResponsiveContainer
+
+Two lines on dual Y-axes:
+  - Left axis (cyan):  Temperature in °C, domain 20–45
+  - Right axis (green): Flow rate in L/min, domain 0–150
+
+Features:
+  - CartesianGrid with dashed lines (navy color)
+  - Custom dark tooltip with blur backdrop
+  - No animation on lines (isAnimationActive={false}) for smoother live updates
+  - No dots on lines except active hover dot
+
+Data shape per point:
+  { time: number, temp: number, flowRate: number }
+
+
+================================================================================
+11. STYLING AND DESIGN SYSTEM
+================================================================================
+
+Primary styling: Tailwind CSS utility classes in JSX
+
+Custom color palette (tailwind.config.js):
+  navy-900: #0A1128  — Page background
+  navy-800: #141E3A  — Card backgrounds
+  navy-700: #1E2B4D  — Borders, grid lines
+  cyan-400: #00d2ff  — Accent (temp line, highlights)
+
+Design patterns used:
+  - Glassmorphism: backdrop-blur-md, semi-transparent backgrounds
+  - Gradient text on logo (cyan to emerald)
+  - Pulsing status indicator for "System Online"
+  - macOS-style terminal window chrome (red/yellow/green dots)
+  - Responsive grid: 1 col mobile → 2 col tablet → 4 col desktop for KPIs
+
+Global styles (index.css):
+  - Tailwind base/components/utilities
+  - Body: navy background, slate text, antialiased
+  - Custom thin scrollbar for the terminal panel
+
+Unused legacy file:
+  - src/App.css contains Vite template styles but is never imported
+
+
+================================================================================
+12. NPM SCRIPTS — HOW TO RUN THE PROJECT
+================================================================================
+
+Command          | What it does
+-----------------|------------------------------------------------------------
+npm run dev      | Starts Vite dev server (default http://localhost:5173)
+                 | Hot Module Replacement enabled — edits reflect instantly
+npm run build    | Production build → output in dist/ folder
+npm run preview  | Serves the production build locally for testing
+npm run lint     | Runs ESLint on all JS/JSX files
+
+
+Typical development workflow:
+  1. npm install        (first time — installs dependencies)
+  2. npm run dev        (start dev server)
+  3. Open browser to the URL shown in terminal
+  4. Watch the dashboard simulate temperature changes every ~2 seconds
+
+
+================================================================================
+13. DATA FLOW SUMMARY (END-TO-END)
+================================================================================
+
+                    ┌─────────────────┐
+                    │  setInterval    │
+                    │  every 2 sec    │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │  Update temp    │
+                    │  (25–35°C)      │
+                    └────────┬────────┘
+                             │
+                             ▼
+              ┌──────────────────────────────┐
+              │  useEffect([temp])           │
+              │  Thermal decision engine       │
+              └──────────────┬───────────────┘
+                             │
+         ┌───────────────────┼───────────────────┐
+         ▼                   ▼                   ▼
+  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+  │ flowRate    │    │ activeLoop  │    │ workloads   │
+  │ state       │    │ state       │    │ state       │
+  └──────┬──────┘    └──────┬──────┘    └──────┬──────┘
+         │                  │                  │
+         └──────────────────┼──────────────────┘
+                            │
+         ┌──────────────────┼──────────────────┐
+         ▼                  ▼                  ▼
+  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐
+  │ KPI Cards   │   │ Line Chart  │   │ Terminal    │
+  │ (re-render) │   │ (30 points) │   │ logs        │
+  └─────────────┘   └─────────────┘   └─────────────┘
+
+
+================================================================================
+14. WHAT IS REAL vs SIMULATED
+================================================================================
+
+SIMULATED (front-end only):
+  - All sensor readings (temperature, flow rate)
+  - Cooling loop switching
+  - AI workload scheduling decisions
+  - Blockchain transactions and Polygon tx hashes
+  - Water savings counter
+  - AquaLedger connection
+
+REAL:
+  - React UI rendering and state management
+  - Chart visualization from live-updating state
+  - Responsive layout and styling
+  - Timer-driven updates in the browser
+
+
+================================================================================
+15. POSSIBLE EXTENSIONS (NOT IMPLEMENTED)
+================================================================================
+
+The current codebase is intentionally minimal. To turn this into a production
+system you would typically add:
+
+  - Backend API for real sensor data (WebSocket or REST)
+  - Database for historical telemetry and audit logs
+  - Authentication and multi-tenant dashboards
+  - Split App.jsx into smaller components and custom hooks
+  - Real blockchain integration (smart contracts on Polygon)
+  - Configuration for thresholds (30°C, 28°C) instead of hardcoded values
+  - TypeScript for type safety
+  - Tests for simulation logic
+
+================================================================================
+                              END OF DOCUMENT
+================================================================================
