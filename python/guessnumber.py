@@ -1,6 +1,6 @@
 #guess the number from 1 to 10
 
-import random
+import random   
 number = random.randint(1, 10)
 guess = None
 while guess != number:
